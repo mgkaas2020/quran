@@ -57,6 +57,28 @@
     var sp = ctx.measureText(' ').width;
     var gaps = words.length > 1 ? (justify ? (maxW - total) / (words.length - 1) : sp) : sp;
     if (gaps < 0) gaps = sp;
+(function () {
+  var LINK = 'https://mgkaas2020.github.io/quran/';
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function num(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function cur() { try { return S; } catch (e) { return null; } }
+
+  function wrapWords(ctx, words, maxW) {
+    var lines = [], cw = [], w = 0, sp = ctx.measureText(' ').width;
+    for (var i = 0; i < words.length; i++) {
+      var t = words[i], tw = ctx.measureText(t).width;
+      if (cw.length && w + sp + tw > maxW) { lines.push(cw); cw = [t]; w = tw; }
+      else { w += (cw.length ? sp : 0) + tw; cw.push(t); }
+    }
+    if (cw.length) lines.push(cw);
+    return lines;
+  }
+  function drawLine(ctx, words, y, maxW, xRight, justify) {
+    var ws = words.map(function (t) { return ctx.measureText(t).width; });
+    var total = ws.reduce(function (a, b) { return a + b; }, 0);
+    var sp = ctx.measureText(' ').width;
+    var gaps = words.length > 1 ? (justify ? (maxW - total) / (words.length - 1) : sp) : sp;
+    if (gaps < 0) gaps = sp;
     var x = xRight; ctx.textAlign = 'right';
     for (var i = 0; i < words.length; i++) { ctx.fillText(words[i], x, y); x -= ws[i] + gaps; }
   }
