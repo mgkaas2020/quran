@@ -62,7 +62,7 @@ function renderWird() {
   const pct = Math.min(1, done / target);
   $('#ringFg').style.strokeDashoffset = String(408 * (1 - pct));
   try {
-    $('#hijri').textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()) + ' هـ';
+    $('#hijri').textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
   } catch (e) { $('#hijri').textContent = new Date().toLocaleDateString('ar-EG'); }
   const left = Math.max(0, target - done);
   $('#wirdHint').textContent = left === 0
@@ -77,14 +77,8 @@ async function fetchSurah(n) {
   const r = await fetch('https://api.alquran.cloud/v1/surah/' + n + '/editions/quran-uthmani,ar.muyassar');
   const j = await r.json();
   const uth = j.data[0].ayahs, muy = j.data[1].ayahs;
-  S.cache[n] = uth.map((a, i) => {
-    let t = a.text.trim();
-    if (n !== 1 && n !== 9 && i === 0) {
-      if (t.startsWith(BASMALA)) t = t.slice(BASMALA.length).trim();
-      else if (t.startsWith('بّ' + BASMALA.slice(1))) t = t.slice(BASMALA.length + 1).trim();
-    }
-    return { t, page: a.page, juz: a.juz, n: i + 1 };
-  });
+  // النص يُعرض كما هو دون أي تغيير (شرط ترخيص مشروع تنزيل)
+  S.cache[n] = uth.map((a, i) => ({ t: a.text.trim(), page: a.page, juz: a.juz, n: i + 1 }));
   S.tafsirCache[n] = muy.map(a => a.text.trim());
   return S.cache[n];
 }
@@ -103,7 +97,7 @@ async function openSurah(n, scrollAyah) {
   S.surah = n;
   const s = S.surahs[n - 1];
   show('read', 'سورة ' + s.name);
-  $('#sh').innerHTML = `<div class="muted">${esc(s.type)} • ${ar(s.ayahs)} آية</div><div class="t">سورة ${esc(s.name)}</div>${n !== 1 && n !== 9 ? `<div class="b">${BASMALA}</div>` : ''}`;
+  $('#sh').innerHTML = `<div class="muted">${esc(s.type)} • ${ar(s.ayahs)} آية</div><div class="t">سورة ${esc(s.name)}</div>`;
   if (!S.cache[n]) {
     $('#mushaf').innerHTML = '<p class="note">جارٍ تحميل السورة…</p>';
     try { await fetchSurah(n); } catch (e) { $('#mushaf').innerHTML = '<p class="note">تعذّر تحميل السورة — تحقّق من الاتصال.</p>'; return; }
@@ -171,7 +165,7 @@ async function makeCard() {
   x.fillStyle = '#9fb6aa'; x.font = '400 38px system-ui, sans-serif';
   let hij = '';
   try { hij = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) {}
-  x.fillText(hij + ' هـ', W / 2, 900);
+  x.fillText(hij, W / 2, 900);
   x.font = '400 34px "Quran", serif'; x.fillStyle = '#dcbb74';
   x.fillText('﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾', W / 2, 1120);
   x.fillStyle = '#6b7a70'; x.font = '400 28px system-ui, sans-serif';
