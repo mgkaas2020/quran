@@ -5,6 +5,8 @@ const $$ = s => Array.from(document.querySelectorAll(s));
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = n => String(n).replace(/[0-9]/g, d => AR[+d]);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LINK = 'https://mgkaas2020.github.io/quran/';
+const SHARE_TEXT = 'ورد اليوم من «حتى لا يُهجر» — ' + LINK;
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
 const store = {
@@ -151,7 +153,11 @@ function canvasBase(W, H, title, sub) {
   x.fillText(title, W / 2, 150);
   if (sub) { x.fillStyle = '#9fb6aa'; x.font = '400 34px system-ui, sans-serif'; x.fillText(sub, W / 2, 205); }
   x.fillStyle = '#6b7a70'; x.font = '400 26px system-ui, sans-serif';
-  x.fillText('حتى لا يُهجر', W / 2, H - 70);
+  x.fillText('حتى لا يُهجر', W / 2, H - 96);
+  x.fillStyle = '#dcbb74'; x.font = '400 24px system-ui, sans-serif';
+  x.direction = 'ltr';
+  x.fillText('mgkaas2020.github.io/quran', W / 2, H - 58);
+  x.direction = 'rtl';
   return { c, x };
 }
 
@@ -219,54 +225,63 @@ async function makePageCard() {
   return await new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
+let SHARE_KIND = 'wird';
+
 function shareSheetUI(kind) {
-  const isPage = kind === 'page';
+  if (kind) SHARE_KIND = kind;
   $('#sheet').innerHTML = `
-    <h3>${isPage ? 'صفحة المصحف' : 'كارت ورد اليوم'}</h3>
+    <h3>مشاركة</h3>
+    <div class="row" style="margin-bottom:.6rem">
+      <button class="btn" id="tkWird">كارت الورد</button>
+      <button class="btn" id="tkPage">صفحة المصحف</button>
+    </div>
+    <img class="share-img" id="shImg" alt="معاينة الصورة" hidden>
     <p class="note" id="shWhat">جارٍ تجهيز الصورة…</p>
-    <img class="share-img" id="shImg" alt="الصورة الجاهزة للمشاركة" hidden>
-    <button class="btn btn-gold btn-block" id="shGo" disabled>مشاركة الصورة</button>
-    <button class="btn btn-block" id="shDl" disabled>تنزيل الصورة</button>
+    <button class="btn btn-gold btn-block" id="shWa" disabled>واتساب — يفتح مشاركة الصورة</button>
+    <button class="btn btn-block" id="shFb" disabled>فيسبوك — ينزّل الصورة ويفتح فيسبوك</button>
     <p class="note" id="shNote"></p>`;
   $('#sheet').hidden = false; $('#sbg').hidden = false;
+  $('#tkWird').classList.toggle('btn-gold', SHARE_KIND === 'wird');
+  $('#tkPage').classList.toggle('btn-gold', SHARE_KIND === 'page');
+  $('#tkWird').onclick = () => shareSheetUI('wird');
+  $('#tkPage').onclick = () => shareSheetUI('page');
 
   (async () => {
+    const isPage = SHARE_KIND === 'page';
     const blob = isPage ? await makePageCard() : await makeWirdCard();
     if (!blob) { $('#shWhat').textContent = 'تعذّر توليد الصورة.'; return; }
     const url = URL.createObjectURL(blob);
-    const img = $('#shImg');
-    img.src = url; img.hidden = false;
-    const file = new File([blob], (isPage ? 'mushaf-page' : 'wird') + '.png', { type: 'image/png' });
+    const img = $('#shImg'); img.src = url; img.hidden = false;
+    const name = (isPage ? 'mushaf-page' : 'wird') + '.png';
+    const file = new File([blob], name, { type: 'image/png' });
     const canFiles = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-    $('#shWhat').textContent = 'اللي هيتبعت: صورة PNG (' + Math.round(blob.size / 1024) + ' كيلوبايت)' + (isPage ? ' فيها صفحة المصحف اللي أنت فيها.' : ' فيها وردك اليوم.');
+    const dl = () => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); };
+
+    $('#shWhat').innerHTML = 'اللي هيتبعت: <b>الصورة دي</b> (PNG ' + Math.round(blob.size / 1024) + ' كيلوبايت) + نص قصير فيه لينك التطبيق:<br><span dir="ltr" style="font-size:.78rem">' + esc(SHARE_TEXT) + '</span><br>واللينك مكتوب كمان جوه الصورة نفسها.';
     $('#shNote').textContent = canFiles
-      ? 'اضغط «مشاركة الصورة» واختار واتساب — هتتبعت الصورة نفسها، من غير أي نص معاها.'
-      : 'متصفحك ما بيدعمش مشاركة الصور مباشرة، فبنزّل الصورة وبتفتح واتساب تبعتها بنفسك.';
-    $('#shGo').disabled = false;
-    $('#shDl').disabled = false;
-    $('#shDl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = (isPage ? 'mushaf-page' : 'wird') + '.png'; a.click(); };
-    $('#shGo').onclick = async () => {
+      ? 'واتساب: هيفتح شيت المشاركة بتاع الموبايل — اختار واتساب وهتتبعت الصورة نفسها. فيسبوك: مفيش رفع صورة مباشر من المتصفح، فبننزّل الصورة ونفتح فيسبوك ترفعها بنفسك.'
+      : 'متصفحك ما بيدعمش مشاركة الصور مباشرة: واتساب هينزّل الصورة ويفتح واتساب برسالة قصيرة تبعتها مع الصورة، وفيسبوك هينزّل الصورة ويفتحه.';
+    $('#shWa').disabled = false;
+    $('#shFb').disabled = false;
+
+    $('#shWa').onclick = async () => {
       if (canFiles) {
-        try {
-          await navigator.share({ files: [file] });   // الصورة فقط، بدون نص
-          return;
-        } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.share({ files: [file], text: SHARE_TEXT }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      $('#shDl').click();
-      toast('الصورة اتنزّلت — ابعتها من واتساب');
+      dl();
+      setTimeout(() => { window.open('https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT), '_blank'); }, 600);
+      toast('الصورة اتنزّلت — ارفقها في واتساب');
+    };
+    $('#shFb').onclick = () => {
+      dl();
+      setTimeout(() => { window.open('https://www.facebook.com/', '_blank'); }, 600);
+      toast('الصورة اتنزّلت — ارفعها في فيسبوك');
     };
   })();
 }
 
-function shareMenu() {
-  $('#sheet').innerHTML = `<h3>إيه اللي تحب تشاركه؟</h3>
-    <button class="btn btn-block" id="chWird">كارت ورد اليوم</button>
-    <button class="btn btn-block" id="chPage">صفحة المصحف اللي أنا فيها</button>
-    <p class="note">الاتنين بيتولّدوا كصور PNG — مش نص.</p>`;
-  $('#sheet').hidden = false; $('#sbg').hidden = false;
-  $('#chWird').onclick = () => shareSheetUI('wird');
-  $('#chPage').onclick = () => shareSheetUI('page');
-}
+function shareMenu() { shareSheetUI('wird'); }
 
 /* ---------- الإشعارات ---------- */
 let notifTimer = null;
