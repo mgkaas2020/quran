@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حتى لا يُهجر — ورد القرآن اليومي</title>
+<meta name="description" content="تطبيق خفيف للورد اليومي من القرآن: مصحف كامل بخط واضح وكبير، تفسير، متابعة الصفحات وسلسلة الأيام، وكارت مشاركة.">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حتى لا يُهجر">
+<link rel="stylesheet" href="./fonts.css">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top">
+  <button class="ib" id="back" hidden aria-label="رجوع">‹</button>
+  <h1 id="title">حتى لا يُهجر</h1>
+  <button class="ib" id="gear" aria-label="الإعدادات">⚙</button>
+</header>
+
+<main>
+  <section id="v-wird">
+    <div class="card wird-hero">
+      <div class="muted" id="hijri">—</div>
+      <div class="ring">
+        <svg viewBox="0 0 140 140" width="140" height="140"><circle class="bg" cx="70" cy="70" r="65"/><circle class="fg" id="ringFg" cx="70" cy="70" r="65"/></svg>
+        <div class="val"><b id="pagesDone">٠</b><span id="pagesOf">من ٤ صفحات</span></div>
+      </div>
+      <div class="stat">
+        <div><b id="streak">٠</b><span>يوم متتابع</span></div>
+        <div><b id="totalPages">٠</b><span>صفحة مقروءة</span></div>
+        <div><b id="nextTime">—</b><span>التذكير</span></div>
+      </div>
+      <button class="btn btn-gold btn-block" id="continue">أكمل وردي</button>
+      <button class="btn btn-block" id="shareBtn">كارت ورد اليوم</button>
+    </div>
+    <div class="card">
+      <div class="h2">وردك اليوم</div>
+      <p class="muted" id="wirdHint">حدّد عدد الصفحات وموعد التذكير من الإعدادات، واقرأ من المصحف — الصفحات اللي تعدّيها بتتسجل لوحدها.</p>
+    </div>
+  </section>
+
+  <section id="v-list" hidden>
+    <input type="search" id="q" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off">
+    <ul class="slist" id="slist"></ul>
+  </section>
+
+  <section id="v-read" hidden>
+    <div class="sh" id="sh"></div>
+    <div class="mushaf" id="mushaf"></div>
+    <div class="row" id="readNav" style="margin:1rem 0"></div>
+  </section>
+
+  <section id="v-set" hidden>
+    <div class="card">
+      <div class="h2">الورد اليومي</div>
+      <label class="lbl" for="target">عدد الصفحات في اليوم</label>
+      <input type="number" id="target" min="1" max="20" step="1">
+      <label class="lbl" for="rtime">موعد التذكير</label>
+      <input type="time" id="rtime">
+      <button class="btn btn-block" id="notif">تفعيل الإشعارات</button>
+      <p class="note">الإشعار بيظهر والتطبيق مفتوح أو مثبّت وشغّال. الإشعارات في الخلفية بعد إغلاق التطبيق محتاجة خدمة إشعارات على سيرفر (مش في المرحلة دي).</p>
+    </div>
+    <div class="card">
+      <div class="h2">القراءة</div>
+      <label class="lbl" for="fs">حجم خط المصحف</label>
+      <input type="range" id="fs" min="26" max="52" step="2" style="width:100%">
+      <div class="row" style="margin-top:.6rem">
+        <button class="btn" data-theme="light">نهاري</button>
+        <button class="btn" data-theme="dark">ليلي</button>
+      </div>
+      <button class="btn btn-block" id="resetWird">إعادة ضبط الورد</button>
+    </div>
+    <div class="card">
+      <div class="h2">المصادر</div>
+      <p class="note">النص القرآني: Tanzil Quran Text (الرسم العثماني) — tanzil.net — CC BY 3.0، ويُقدَّم عبر واجهة AlQuran Cloud (alquran.cloud/api).<br>
+      التفسير الميسر: مجمع الملك فهد لطباعة المصحف الشريف، وتفسير الجلالين: المحلي والسيوطي — عبر AlQuran Cloud.<br>
+      الخط: Scheherazade New — SIL Open Font License 1.1.<br>
+      لا إعلانات ولا تتبّع ولا حسابات، والورد محفوظ على جهازك فقط.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="wird" class="on"><span class="ic">☾</span>وردي</button>
+  <button data-v="list"><span class="ic">۩</span>المصحف</button>
+  <button data-v="set"><span class="ic">⚙</span>الإعدادات</button>
+</nav>
+
+<div class="sheet-bg" id="sbg" hidden></div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="./surahs.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
