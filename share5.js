@@ -35,6 +35,42 @@
       for (var j = 0; j < arr.length; j++) {
         if (arr[j].page === p) { out.push(arr[j]); if (surah === null) surah = +keys[i]; }
       }
+(function () {
+  var LINK = 'https://mgkaas2020.github.io/quran/';
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function num(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function cur() { try { return S; } catch (e) { return null; } }
+
+  function wrapWords(ctx, words, maxW) {
+    var lines = [], cw = [], w = 0, sp = ctx.measureText(' ').width;
+    for (var i = 0; i < words.length; i++) {
+      var t = words[i], tw = ctx.measureText(t).width;
+      if (cw.length && w + sp + tw > maxW) { lines.push(cw); cw = [t]; w = tw; }
+      else { w += (cw.length ? sp : 0) + tw; cw.push(t); }
+    }
+    if (cw.length) lines.push(cw);
+    return lines;
+  }
+  function drawLine(ctx, words, y, maxW, xRight, justify) {
+    var ws = words.map(function (t) { return ctx.measureText(t).width; });
+    var total = ws.reduce(function (a, b) { return a + b; }, 0);
+    var sp = ctx.measureText(' ').width;
+    var gaps = words.length > 1 ? (justify ? (maxW - total) / (words.length - 1) : sp) : sp;
+    if (gaps < 0) gaps = sp;
+    var x = xRight; ctx.textAlign = 'right';
+    for (var i = 0; i < words.length; i++) { ctx.fillText(words[i], x, y); x -= ws[i] + gaps; }
+  }
+
+  // يجمع آيات صفحة معيّنة من أي سورة محمّلة
+  function ayahsOfPage(p) {
+    var s = cur(), out = [], surah = null;
+    if (!s) return null;
+    var keys = Object.keys(s.cache || {});
+    for (var i = 0; i < keys.length; i++) {
+      var arr = s.cache[keys[i]] || [];
+      for (var j = 0; j < arr.length; j++) {
+        if (arr[j].page === p) { out.push(arr[j]); if (surah === null) surah = +keys[i]; }
+      }
     }
     if (!out.length) return null;
     return { ayahs: out, surah: surah };
@@ -150,6 +186,14 @@
     });
   }
 
+
+  function hook() {
+    ['shareBtn', 'sharePageBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', function () { setTimeout(ui, 0); });
+    });
+  }
+  hook();
   window.shareSheetUI = ui;
   window.shareMenu = ui;
   window.makePageCard = function () { return files().then(function (l) { return l[0] ? l[0].blob : null; }); };
