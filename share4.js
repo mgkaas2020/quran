@@ -5,7 +5,7 @@
   var KIND = 'page';
   var AR = '٠١٢٣٤٥٦٧٨٩';
   function num(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
-  function S() { return window.S; }
+  function st() { return S; }
 
   function base(W, H, title, sub) {
     var c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -28,7 +28,7 @@
 
   function makeWirdCard() {
     return (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
-      var s = S(); if (window.rollWird) window.rollWird();
+      var s = st(); if (window.rollWird) window.rollWird();
       var done = s.wird.pages.length, target = s.settings.pages;
       var W = 1080, H = 1350, b = base(W, H, 'حتى لا يُهجر', 'وِردُ اليوم'), x = b.x, c = b.c;
       x.fillStyle = '#dcbb74'; x.font = '700 120px system-ui, sans-serif';
@@ -77,7 +77,7 @@
 
   function makePageCard() {
     return (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
-      var s = S();
+      var s = st();
       var n = s.surah, ayahs = (s.cache && s.cache[n]) || [];
       if (!ayahs.length) return null;
       var page = s.currentPage || (s.wird.lastRead && s.wird.lastRead.page) || ayahs[0].page;
@@ -195,7 +195,7 @@
     var sp = document.getElementById('sharePageBtn');
     if (sp) sp.textContent = 'صفحة المصحف';
     var of = document.getElementById('pagesOf');
-    if (of) { try { of.textContent = 'من أصل ' + num(S().settings.pages); } catch (e) {} }
+    if (of) { try { of.textContent = 'من أصل ' + num(st().settings.pages); } catch (e) {} }
   }
   document.addEventListener('DOMContentLoaded', function () { setTimeout(relabel, 300); });
   setTimeout(relabel, 1200);
