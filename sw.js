@@ -1,9 +1,11 @@
 const CACHE = 'wird-v5';
-const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
+const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './share5.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
 
 function inject(html) {
-  if (html.indexOf('share4.js') !== -1) return html;
-  return html.replace('</body>', '<script src="./share4.js"></script></body>');
+  let out = html;
+  if (out.indexOf('share4.js') === -1) out = out.replace('</body>', '<script src="./share4.js"></script></body>');
+  if (out.indexOf('share5.js') === -1) out = out.replace('</body>', '<script src="./share5.js"></script></body>');
+  return out;
 }
 
 self.addEventListener('install', e => {
