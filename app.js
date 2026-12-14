@@ -124,7 +124,7 @@ function trackPages(n) {
       const y = 120;
       let maxPage = 0;
       for (const nd of nodes) { const r = nd.getBoundingClientRect(); if (r.top < y + 200) maxPage = Math.max(maxPage, +nd.dataset.p); }
-      if (maxPage) addPage(maxPage);
+      if (maxPage) { S.currentPage = maxPage; addPage(maxPage); }
     }, 400);
   };
   window.addEventListener('scroll', el._h, { passive: true });
@@ -139,52 +139,133 @@ function openTafsir(ayahEl) {
 }
 function closeSheet() { $('#sheet').hidden = true; $('#sbg').hidden = true; }
 
-/* ---------- كارت المشاركة ---------- */
-async function makeCard() {
-  rollWird();
-  const W = 1080, H = 1350;
+/* ---------- الصور والمشاركة ---------- */
+function canvasBase(W, H, title, sub) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0e4131'); g.addColorStop(1, '#04180f');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(220,187,116,.5)'; x.lineWidth = 6; x.strokeRect(48, 48, W - 96, H - 96);
-  x.textAlign = 'center'; x.fillStyle = '#dcbb74';
-  x.font = '700 54px "Quran", serif';
-  x.fillText('حتى لا يُهجر', W / 2, 200);
-  x.font = '400 40px "Quran", serif'; x.fillStyle = '#f2eee3';
-  x.fillText('وِردُ اليوم', W / 2, 285);
+  x.strokeStyle = 'rgba(220,187,116,.45)'; x.lineWidth = 5; x.strokeRect(44, 44, W - 88, H - 88);
+  x.textAlign = 'center'; x.fillStyle = '#dcbb74'; x.font = '700 46px "Quran", serif';
+  x.fillText(title, W / 2, 150);
+  if (sub) { x.fillStyle = '#9fb6aa'; x.font = '400 34px system-ui, sans-serif'; x.fillText(sub, W / 2, 205); }
+  x.fillStyle = '#6b7a70'; x.font = '400 26px system-ui, sans-serif';
+  x.fillText('حتى لا يُهجر', W / 2, H - 70);
+  return { c, x };
+}
+
+async function makeWirdCard() {
+  await (document.fonts ? document.fonts.ready : Promise.resolve());
+  rollWird();
+  const W = 1080, H = 1350;
+  const { c, x } = canvasBase(W, H, 'حتى لا يُهجر', 'وِردُ اليوم');
   x.fillStyle = '#dcbb74'; x.font = '700 190px system-ui, sans-serif';
   x.fillText(ar(S.wird.pages.length), W / 2, 560);
   x.fillStyle = '#9fb6aa'; x.font = '400 44px system-ui, sans-serif';
   x.fillText('من ' + ar(S.settings.pages) + ' صفحات', W / 2, 630);
   x.strokeStyle = 'rgba(220,187,116,.35)'; x.lineWidth = 3;
   x.beginPath(); x.moveTo(240, 720); x.lineTo(W - 240, 720); x.stroke();
-  x.fillStyle = '#f2eee3'; x.font = '700 64px system-ui, sans-serif';
+  x.fillStyle = '#f2eee3'; x.font = '700 60px system-ui, sans-serif';
   x.fillText(ar(S.wird.streak || 0) + ' يوم متتابع', W / 2, 830);
-  x.fillStyle = '#9fb6aa'; x.font = '400 38px system-ui, sans-serif';
+  x.fillStyle = '#9fb6aa'; x.font = '400 36px system-ui, sans-serif';
   let hij = '';
   try { hij = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) {}
-  x.fillText(hij, W / 2, 900);
-  x.font = '400 34px "Quran", serif'; x.fillStyle = '#dcbb74';
-  x.fillText('﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾', W / 2, 1120);
-  x.fillStyle = '#6b7a70'; x.font = '400 28px system-ui, sans-serif';
-  x.fillText('المصحف كامل • التفسير الميسر', W / 2, 1220);
-  return new Promise(res => c.toBlob(b => res(b), 'image/png'));
+  x.fillText(hij, W / 2, 895);
+  x.font = '400 40px "Quran", serif'; x.fillStyle = '#dcbb74';
+  x.fillText('﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾', W / 2, 1090);
+  return await new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
-async function shareCard() {
-  const blob = await makeCard();
-  if (!blob) return toast('تعذّر توليد الكارت');
-  const file = new File([blob], 'wird.png', { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'ورد اليوم', text: 'ورد اليوم من «حتى لا يُهجر»' }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
+function wrapAyahs(ctx, ayahs, maxW) {
+  const lines = [];
+  for (const a of ayahs) {
+    const words = a.t.split(/\s+/).filter(Boolean);
+    let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    lines.push('\u200F');  // فاصل بين الآيات
   }
-  const url = URL.createObjectURL(blob);
-  $('#sheet').innerHTML = `<h3>كارت ورد اليوم</h3><img class="share-img" src="${url}" alt="كارت ورد اليوم"><p class="note">اضغط مطوّلاً على الصورة لحفظها، أو استخدم زر المشاركة في متصفحك. (مشاركة مباشرة على واتساب تلقائيًا غير متاحة — الواتساب لا يسمح بالنشر التلقائي.)</p><button class="btn btn-block" id="dl">تنزيل الصورة</button>`;
+  return lines;
+}
+
+async function makePageCard() {
+  await (document.fonts ? document.fonts.ready : Promise.resolve());
+  const n = S.surah;
+  const ayahs = (S.cache[n] || []).slice();
+  const page = S.currentPage || (S.wird.lastRead && S.wird.lastRead.page) || (ayahs[0] && ayahs[0].page) || 1;
+  let pageAyahs = ayahs.filter(a => a.page === page);
+  if (!pageAyahs.length) pageAyahs = ayahs.slice(0, 8);
+  const W = 1080, H = 1350;
+  const { c, x } = canvasBase(W, H, 'سورة ' + S.surahs[n - 1].name, 'صفحة ' + ar(page) + ' من المصحف');
+  x.fillStyle = '#f2eee3';
+  x.direction = 'rtl';
+  x.textAlign = 'center';
+  x.font = '400 46px "Quran", serif';
+  const lines = wrapAyahs(x, pageAyahs, W - 200);
+  const lh = 78;
+  const startY = 300;
+  let y = startY;
+  for (const ln of lines) {
+    if (y > H - 160) { x.fillStyle = '#9fb6aa'; x.font = '400 30px system-ui'; x.fillText('…', W / 2, y); break; }
+    if (ln === '\u200F') { x.fillStyle = '#dcbb74'; x.font = '400 30px "Quran", serif'; x.fillText('۞', W / 2, y); x.fillStyle = '#f2eee3'; x.font = '400 46px "Quran", serif'; y += lh * 0.7; continue; }
+    x.fillText(ln, W / 2, y);
+    y += lh;
+  }
+  return await new Promise(res => c.toBlob(b => res(b), 'image/png'));
+}
+
+function shareSheetUI(kind) {
+  const isPage = kind === 'page';
+  $('#sheet').innerHTML = `
+    <h3>${isPage ? 'صفحة المصحف' : 'كارت ورد اليوم'}</h3>
+    <p class="note" id="shWhat">جارٍ تجهيز الصورة…</p>
+    <img class="share-img" id="shImg" alt="الصورة الجاهزة للمشاركة" hidden>
+    <button class="btn btn-gold btn-block" id="shGo" disabled>مشاركة الصورة</button>
+    <button class="btn btn-block" id="shDl" disabled>تنزيل الصورة</button>
+    <p class="note" id="shNote"></p>`;
   $('#sheet').hidden = false; $('#sbg').hidden = false;
-  $('#dl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'wird.png'; a.click(); };
+
+  (async () => {
+    const blob = isPage ? await makePageCard() : await makeWirdCard();
+    if (!blob) { $('#shWhat').textContent = 'تعذّر توليد الصورة.'; return; }
+    const url = URL.createObjectURL(blob);
+    const img = $('#shImg');
+    img.src = url; img.hidden = false;
+    const file = new File([blob], (isPage ? 'mushaf-page' : 'wird') + '.png', { type: 'image/png' });
+    const canFiles = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    $('#shWhat').textContent = 'اللي هيتبعت: صورة PNG (' + Math.round(blob.size / 1024) + ' كيلوبايت)' + (isPage ? ' فيها صفحة المصحف اللي أنت فيها.' : ' فيها وردك اليوم.');
+    $('#shNote').textContent = canFiles
+      ? 'اضغط «مشاركة الصورة» واختار واتساب — هتتبعت الصورة نفسها، من غير أي نص معاها.'
+      : 'متصفحك ما بيدعمش مشاركة الصور مباشرة، فبنزّل الصورة وبتفتح واتساب تبعتها بنفسك.';
+    $('#shGo').disabled = false;
+    $('#shDl').disabled = false;
+    $('#shDl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = (isPage ? 'mushaf-page' : 'wird') + '.png'; a.click(); };
+    $('#shGo').onclick = async () => {
+      if (canFiles) {
+        try {
+          await navigator.share({ files: [file] });   // الصورة فقط، بدون نص
+          return;
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      $('#shDl').click();
+      toast('الصورة اتنزّلت — ابعتها من واتساب');
+    };
+  })();
+}
+
+function shareMenu() {
+  $('#sheet').innerHTML = `<h3>إيه اللي تحب تشاركه؟</h3>
+    <button class="btn btn-block" id="chWird">كارت ورد اليوم</button>
+    <button class="btn btn-block" id="chPage">صفحة المصحف اللي أنا فيها</button>
+    <p class="note">الاتنين بيتولّدوا كصور PNG — مش نص.</p>`;
+  $('#sheet').hidden = false; $('#sbg').hidden = false;
+  $('#chWird').onclick = () => shareSheetUI('wird');
+  $('#chPage').onclick = () => shareSheetUI('page');
 }
 
 /* ---------- الإشعارات ---------- */
@@ -245,7 +326,8 @@ function bind() {
   $('#readNav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) openSurah(+b.dataset.go); });
   $('#sbg').addEventListener('click', closeSheet);
   $('#continue').addEventListener('click', () => { const lr = S.wird.lastRead; if (lr) openSurah(lr.s, lr.a); else show('list'); });
-  $('#shareBtn').addEventListener('click', shareCard);
+  $('#shareBtn').addEventListener('click', shareMenu);
+  $('#sharePageBtn').addEventListener('click', () => shareSheetUI('page'));
   $('#notif').addEventListener('click', enableNotif);
   $('#target').addEventListener('change', e => { S.settings.pages = Math.max(1, Math.min(20, +e.target.value || 1)); store.set('w.settings', S.settings); renderWird(); });
   $('#rtime').addEventListener('change', e => { S.settings.time = e.target.value || '20:00'; store.set('w.settings', S.settings); renderWird(); });
