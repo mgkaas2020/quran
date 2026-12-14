@@ -1,5 +1,5 @@
-const CACHE = 'wird-v5';
-const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './share5.js', './share6.js', './share7.js', './pages8.js', './pages9.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'wird-v6';
+const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './share5.js', './share6.js', './share7.js', './pages10.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
 
 function inject(html) {
   let out = html;
@@ -7,8 +7,7 @@ function inject(html) {
   if (out.indexOf('share5.js') === -1) out = out.replace('</body>', '<script src="./share5.js"></script></body>');
   if (out.indexOf('share6.js') === -1) out = out.replace('</body>', '<script src="./share6.js"></script></body>');
   if (out.indexOf('share7.js') === -1) out = out.replace('</body>', '<script src="./share7.js"></script></body>');
-  if (out.indexOf('pages8.js') === -1) out = out.replace('</body>', '<script src="./pages8.js"></script></body>');
-  if (out.indexOf('pages9.js') === -1) out = out.replace('</body>', '<script src="./pages9.js"></script></body>');
+  if (out.indexOf('pages10.js') === -1) out = out.replace('</body>', '<script src="./pages10.js"></script></body>');
   return out;
 }
 
