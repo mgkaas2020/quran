@@ -1,4 +1,4 @@
-const CACHE = 'wird-v4';
+const CACHE = 'wird-v5';
 const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
 
 function inject(html) {
