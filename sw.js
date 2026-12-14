@@ -1,4 +1,4 @@
-const CACHE = 'wird-v1';
+const CACHE = 'wird-v2';
 const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
