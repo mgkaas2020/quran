@@ -1,5 +1,11 @@
-const CACHE = 'wird-v2';
-const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'wird-v4';
+const SHELL = ['./', './index.html', './styles.css', './fonts.css', './app.js', './share4.js', './surahs.js', './manifest.webmanifest', './icon.svg'];
+
+function inject(html) {
+  if (html.indexOf('share4.js') !== -1) return html;
+  return html.replace('</body>', '<script src="./share4.js"></script></body>');
+}
+
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
@@ -7,6 +13,7 @@ self.addEventListener('install', e => {
     self.skipWaiting();
   })());
 });
+
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
@@ -14,10 +21,12 @@ self.addEventListener('activate', e => {
     await self.clients.claim();
   })());
 });
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
   if (url.hostname === 'api.alquran.cloud') {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
@@ -27,19 +36,26 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
+      const c = await caches.open(CACHE);
       try {
         const fresh = await fetch(req);
-        const c = await caches.open(CACHE); c.put('./index.html', fresh.clone());
-        return fresh;
+        const html = inject(await fresh.text());
+        const res = new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+        c.put('./index.html', res.clone());
+        return res;
       } catch (err) {
-        const c = await caches.open(CACHE);
-        return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
+        const hit = (await c.match('./index.html')) || (await c.match('./'));
+        if (!hit) return Response.error();
+        const html = inject(await hit.text());
+        return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
       }
     })());
     return;
   }
+
   if (url.origin === location.origin) {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
